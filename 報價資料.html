@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>鋼骨結構工程管理系統</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --steel: #1a1f2e; --steel-mid: #252c3d; --steel-light: #2f3852;
+    --accent: #e8a020; --rust: #c0392b; --green: #27ae60;
+    --text: #e8eaf0; --text-dim: #8892a4; --border: #3a4460; --card: #1e2435;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Noto Sans TC', sans-serif; background: var(--steel); color: var(--text); min-height: 100vh;
+    background-image: repeating-linear-gradient(90deg,transparent,transparent 60px,rgba(255,255,255,.012) 60px,rgba(255,255,255,.012) 61px),
+      repeating-linear-gradient(0deg,transparent,transparent 60px,rgba(255,255,255,.012) 60px,rgba(255,255,255,.012) 61px);
+  }
+  .topbar {
+    background: linear-gradient(135deg,#0d1117,#1a1f2e); border-bottom: 3px solid var(--accent);
+    padding: 0 24px; display: flex; align-items: center; justify-content: space-between;
+    height: 60px; position: sticky; top: 0; z-index: 100; box-shadow: 0 4px 24px rgba(0,0,0,.5);
+  }
+  .logo { font-family:'Bebas Neue'; font-size:24px; letter-spacing:3px; color:var(--accent); }
+  .logo span { color:var(--text); font-size:13px; font-family:'Noto Sans TC'; font-weight:300; margin-left:10px; letter-spacing:1px; }
+  .nav { display:flex; gap:2px; flex-wrap:wrap; }
+  .nav-btn {
+    background:none; border:none; color:var(--text-dim); padding:7px 13px; border-radius:6px;
+    cursor:pointer; font-family:'Noto Sans TC'; font-size:12px; transition:all .2s; letter-spacing:.5px;
+  }
+  .nav-btn:hover,.nav-btn.active { background:rgba(232,160,32,.15); color:var(--accent); }
+  .container { max-width:1400px; margin:0 auto; padding:24px 20px; }
+  .page { display:none; } .page.active { display:block; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:22px; margin-bottom:18px; }
+  .card-title { font-size:12px; font-weight:500; letter-spacing:2px; text-transform:uppercase; color:var(--accent); margin-bottom:16px; display:flex; align-items:center; gap:8px; }
+  .card-title::before { content:''; width:3px; height:14px; background:var(--accent); border-radius:2px; }
+  .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+  .grid-4 { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; }
+  .stat-card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:18px; position:relative; overflow:hidden; }
+  .stat-card::after { content:''; position:absolute; top:0; left:0; right:0; height:3px; background:var(--accent); }
+  .stat-label { font-size:10px; letter-spacing:2px; color:var(--text-dim); text-transform:uppercase; margin-bottom:6px; }
+  .stat-value { font-size:26px; font-family:'Bebas Neue'; letter-spacing:1px; color:var(--text); }
+  .stat-sub { font-size:10px; color:var(--text-dim); margin-top:3px; }
+  .form-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px; }
+  .form-row.full { grid-template-columns:1fr; }
+  label { font-size:10px; letter-spacing:1.5px; color:var(--text-dim); text-transform:uppercase; display:block; margin-bottom:5px; }
+  input,select,textarea { width:100%; background:var(--steel-light); border:1px solid var(--border); border-radius:8px; padding:9px 12px; color:var(--text); font-family:'Noto Sans TC'; font-size:13px; outline:none; transition:border-color .2s; }
+  input:focus,select:focus,textarea:focus { border-color:var(--accent); }
+  select option { background:var(--steel-mid); }
+  textarea { resize:vertical; min-height:70px; }
+  .btn { padding:9px 20px; border-radius:8px; border:none; cursor:pointer; font-family:'Noto Sans TC'; font-size:12px; font-weight:500; transition:all .2s; letter-spacing:.5px; }
+  .btn-primary { background:var(--accent); color:#000; }
+  .btn-primary:hover { background:#f0b030; transform:translateY(-1px); }
+  .btn-danger { background:rgba(192,57,43,.2); color:#e74c3c; border:1px solid rgba(192,57,43,.4); }
+  .btn-danger:hover { background:rgba(192,57,43,.35); }
+  .btn-outline { background:none; border:1px solid var(--border); color:var(--text-dim); }
+  .btn-outline:hover { border-color:var(--accent); color:var(--accent); }
+  .btn-sm { padding:5px 12px; font-size:11px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th { background:var(--steel-light); color:var(--text-dim); padding:9px 12px; text-align:left; font-size:10px; letter-spacing:1.5px; text-transform:uppercase; }
+  td { padding:11px 12px; border-bottom:1px solid rgba(58,68,96,.5); }
+  tr:hover td { background:rgba(255,255,255,.02); }
+  .badge { display:inline-block; padding:2px 9px; border-radius:12px; font-size:10px; font-weight:500; }
+  .badge-yellow { background:rgba(232,160,32,.2); color:var(--accent); }
+  .badge-green { background:rgba(39,174,96,.2); color:#2ecc71; }
+  .badge-red { background:rgba(192,57,43,.2); color:#e74c3c; }
+  .badge-blue { background:rgba(52,152,219,.2); color:#3498db; }
+  .profit-bar { height:5px; background:var(--steel-light); border-radius:3px; margin-top:5px; }
+  .profit-fill { height:100%; border-radius:3px; background:linear-gradient(90deg,var(--accent),#f0b030); transition:width .5s ease; }
+  .section-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; flex-wrap:wrap; gap:10px; }
+  .section-title { font-family:'Bebas Neue'; font-size:22px; letter-spacing:2px; color:var(--text); }
+  .item-row { display:grid; gap:7px; align-items:center; margin-bottom:7px; }
+  .row-5 { grid-template-columns:2.5fr 0.7fr 0.7fr 1fr 1fr 34px; }
+  .row-6 { grid-template-columns:2fr 1fr 0.7fr 0.7fr 1fr 1fr 34px; }
+  .item-header { font-size:10px; color:var(--text-dim); letter-spacing:1px; text-transform:uppercase; padding:0 2px; margin-bottom:6px; }
+  .del-btn { background:none; border:none; color:var(--rust); cursor:pointer; font-size:17px; padding:3px; border-radius:4px; }
+  .del-btn:hover { background:rgba(192,57,43,.2); }
+  .summary-box { background:var(--steel-light); border-radius:10px; padding:14px 18px; margin-top:14px; }
+  .summary-row { display:flex; justify-content:space-between; padding:5px 0; font-size:13px; border-bottom:1px solid rgba(255,255,255,.05); }
+  .summary-row:last-child { border:none; }
+  .summary-row .val { font-family:'Bebas Neue'; font-size:17px; letter-spacing:.5px; }
+  .summary-total .val { font-size:22px; color:var(--accent); }
+  .summary-total { color:var(--accent); font-weight:500; }
+  .profit-result { border-radius:12px; padding:20px; margin-top:0; text-align:center; }
+  .profit-result.good { background:rgba(39,174,96,.1); border:1px solid rgba(39,174,96,.3); }
+  .profit-result.warn { background:rgba(232,160,32,.1); border:1px solid rgba(232,160,32,.3); }
+  .profit-result.bad { background:rgba(192,57,43,.1); border:1px solid rgba(192,57,43,.3); }
+  .profit-result .big { font-family:'Bebas Neue'; font-size:40px; letter-spacing:2px; }
+  .profit-result.good .big { color:#2ecc71; }
+  .profit-result.warn .big { color:var(--accent); }
+  .profit-result.bad .big { color:#e74c3c; }
+  .profit-result .rlabel { font-size:10px; letter-spacing:2px; color:var(--text-dim); text-transform:uppercase; margin-bottom:4px; }
+  .modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.75); z-index:200; align-items:center; justify-content:center; }
+  .modal-overlay.open { display:flex; }
+  .modal { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:26px; width:92%; max-width:700px; max-height:92vh; overflow-y:auto; }
+  .modal-title { font-family:'Bebas Neue'; font-size:22px; letter-spacing:2px; margin-bottom:18px; color:var(--accent); }
+  .modal-footer { display:flex; gap:8px; justify-content:flex-end; margin-top:20px; border-top:1px solid var(--border); padding-top:16px; }
+  .compare-card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:16px 18px; display:grid; grid-template-columns:2fr 1fr 1fr 1fr 1fr 1fr; gap:10px; align-items:center; margin-bottom:10px; }
+  .compare-card.hdr { background:var(--steel-light); font-size:10px; color:var(--text-dim); letter-spacing:1.5px; text-transform:uppercase; }
+  .empty-state { text-align:center; padding:50px 20px; color:var(--text-dim); }
+  .empty-state .icon { font-size:44px; margin-bottom:10px; opacity:.5; }
+  .empty-state p { font-size:13px; }
+  .color-green { color:#2ecc71; } .color-red { color:#e74c3c; } .color-accent { color:var(--accent); }
+  .hint { font-size:12px; color:var(--text-dim); margin-bottom:16px; line-height:1.6; }
+  @media(max-width:768px) {
+    .grid-4 { grid-template-columns:1fr 1fr; } .grid-2 { grid-template-columns:1fr; }
+    .form-row { grid-template-columns:1fr; } .compare-card { grid-template-columns:1fr 1fr; }
+    .row-5 { grid-template-columns:1.5fr 0.6fr 0.6fr 34px; }
+    .row-5 .hide { display:none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">STEEL<span>鋼骨結構工程管理系統</span></div>
+  <nav class="nav">
+    <button class="nav-btn active" onclick="showPage('dashboard',this)">總覽</button>
+    <button class="nav-btn" onclick="showPage('projects',this)">案件管理</button>
+    <button class="nav-btn" onclick="showPage('cost',this)">成本計算</button>
+    <button class="nav-btn" onclick="showPage('clientquote',this)">客戶報價單</button>
+    <button class="nav-btn" onclick="showPage('vendors',this)">廠商報價紀錄</button>
+    <button class="nav-btn" onclick="showPage('profit',this)">利潤分析</button>
+  </nav>
+</div>
+
+<div class="container">
+
+<!-- DASHBOARD -->
+<div id="page-dashboard" class="page active">
+  <div class="section-header">
+    <div class="section-title">營運總覽</div>
+    <div style="font-size:12px;color:var(--text-dim)" id="dash-date"></div>
+  </div>
+  <div class="grid-4" style="margin-bottom:18px">
+    <div class="stat-card"><div class="stat-label">進行中案件</div><div class="stat-value" id="d-active">0</div><div class="stat-sub">個工程案</div></div>
+    <div class="stat-card"><div class="stat-label">總客戶報價</div><div class="stat-value" id="d-quote">$0</div><div class="stat-sub">對外報價合計</div></div>
+    <div class="stat-card"><div class="stat-label">總成本支出</div><div class="stat-value" id="d-cost">$0</div><div class="stat-sub">材料＋代工合計</div></div>
+    <div class="stat-card"><div class="stat-label">平均毛利率</div><div class="stat-value" id="d-margin">0%</div><div class="stat-sub">所有案件平均</div></div>
+  </div>
+  <div class="grid-2">
+    <div class="card"><div class="card-title">最近案件</div><div id="d-recent"><div class="empty-state"><div class="icon">📋</div><p>尚無案件</p></div></div></div>
+    <div class="card"><div class="card-title">毛利率排行</div><div id="d-rank"><div class="empty-state"><div class="icon">📊</div><p>尚無資料</p></div></div></div>
+  </div>
+</div>
+
+<!-- PROJECTS -->
+<div id="page-projects" class="page">
+  <div class="section-header">
+    <div class="section-title">案件管理</div>
+    <button class="btn btn-primary" onclick="openProjModal()">＋ 新增案件</button>
+  </div>
+  <div class="card" style="padding:0;overflow:hidden">
+    <table><thead><tr><th>案件名稱</th><th>業主</th><th>地點</th><th>客戶報價</th><th>我方總成本</th><th>毛利</th><th>毛利率</th><th>狀態</th><th>操作</th></tr></thead>
+    <tbody id="proj-tbody"></tbody></table>
+  </div>
+</div>
+
+<!-- COST -->
+<div id="page-cost" class="page">
+  <div class="section-header">
+    <div class="section-title">成本計算</div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <select id="cost-sel" style="width:200px" onchange="loadCost()"><option value="">選擇案件載入...</option></select>
+      <button class="btn btn-primary" onclick="saveCost()">儲存至案件</button>
+    </div>
+  </div>
+  <p class="hint">記錄<strong style="color:var(--text)">我方實際支出</strong>：材料採購成本 ＋ 代工廠商費用 ＝ 本案總成本。</p>
+  <div class="grid-2">
+    <div>
+      <div class="card">
+        <div class="card-title">材料採購成本</div>
+        <div class="item-row row-5 item-header"><span>材料名稱</span><span>數量</span><span>單位</span><span class="hide">單價(元)</span><span class="hide">小計</span><span></span></div>
+        <div id="mat-rows"></div>
+        <button class="btn btn-outline btn-sm" onclick="addMatRow()" style="margin-top:8px">＋ 新增材料</button>
+        <div style="margin-top:12px;display:flex;justify-content:space-between;font-size:13px">
+          <span style="color:var(--text-dim)">材料合計</span><span id="mat-total" class="color-accent" style="font-family:'Bebas Neue';font-size:18px">$0</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">代工廠商成本（委外施工）</div>
+        <div class="item-row row-5 item-header"><span>工項名稱</span><span>數量</span><span>單位</span><span class="hide">廠商報價(元)</span><span class="hide">小計</span><span></span></div>
+        <div id="sub-rows"></div>
+        <button class="btn btn-outline btn-sm" onclick="addSubRow()" style="margin-top:8px">＋ 新增代工項目</button>
+        <div style="margin-top:12px;display:flex;justify-content:space-between;font-size:13px">
+          <span style="color:var(--text-dim)">代工合計</span><span id="sub-total" class="color-accent" style="font-family:'Bebas Neue';font-size:18px">$0</span>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <div class="card-title">其他成本費用</div>
+        <div class="form-row">
+          <div><label>運費 (元)</label><input type="number" id="c-freight" value="0" min="0" onchange="calcCost()"></div>
+          <div><label>雜項支出 (元)</label><input type="number" id="c-misc" value="0" min="0" onchange="calcCost()"></div>
+        </div>
+        <div class="form-row">
+          <div><label>管理費 (%)</label><input type="number" id="c-mgmt" value="5" min="0" max="100" onchange="calcCost()"></div>
+          <div><label>稅金 (%)</label><input type="number" id="c-tax" value="5" min="0" max="100" onchange="calcCost()"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">我方總成本</div>
+        <div class="summary-box">
+          <div class="summary-row"><span>材料採購成本</span><span class="val" id="cs-mat">$0</span></div>
+          <div class="summary-row"><span>代工廠商費用</span><span class="val" id="cs-sub">$0</span></div>
+          <div class="summary-row"><span>運費</span><span class="val" id="cs-freight">$0</span></div>
+          <div class="summary-row"><span>雜項支出</span><span class="val" id="cs-misc">$0</span></div>
+          <div class="summary-row"><span>管理費</span><span class="val" id="cs-mgmt">$0</span></div>
+          <div class="summary-row"><span>稅金</span><span class="val" id="cs-tax">$0</span></div>
+          <div class="summary-row summary-total"><span>本案總成本</span><span class="val" id="cs-total">$0</span></div>
+        </div>
+      </div>
+      <div class="card"><div class="card-title">備註</div><textarea id="cost-notes" placeholder="成本備註、特殊說明..."></textarea></div>
+    </div>
+  </div>
+</div>
+
+<!-- CLIENT QUOTE -->
+<div id="page-clientquote" class="page">
+  <div class="section-header">
+    <div class="section-title">客戶報價單</div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <select id="cq-sel" style="width:200px" onchange="loadQuote()"><option value="">選擇案件載入...</option></select>
+      <button class="btn btn-primary" onclick="saveQuote()">儲存至案件</button>
+    </div>
+  </div>
+  <p class="hint">輸入<strong style="color:var(--text)">對業主開出的報價內容</strong>，可混合材料、坪數、噸數、工項等多種計價方式。</p>
+  <div class="grid-2">
+    <div>
+      <div class="card">
+        <div class="card-title">報價明細項目</div>
+        <div class="item-row row-6 item-header"><span>項目名稱</span><span>規格/說明</span><span>數量</span><span>單位</span><span>單價(元)</span><span>小計</span><span></span></div>
+        <div id="cq-rows"></div>
+        <button class="btn btn-outline btn-sm" onclick="addCQRow()" style="margin-top:8px">＋ 新增項目</button>
+      </div>
+      <div class="card">
+        <div class="card-title">常用項目快速新增</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px">
+          <button class="btn btn-outline btn-sm" onclick="addCQPreset('鋼骨結構工程','式')">鋼骨結構（式）</button>
+          <button class="btn btn-outline btn-sm" onclick="addCQPreset('鋼骨吊裝費','噸')">吊裝費（噸）</button>
+          <button class="btn btn-outline btn-sm" onclick="addCQPreset('施工坪數','坪')">施工坪數（坪）</button>
+          <button class="btn btn-outline btn-sm" onclick="addCQPreset('防鏽底漆工程','m²')">防鏽底漆（m²）</button>
+          <button class="btn btn-outline btn-sm" onclick="addCQPreset('防火塗料工程','m²')">防火塗料（m²）</button>
+          <button class="btn btn-outline btn-sm" onclick="addCQPreset('螺栓及五金配件','式')">螺栓五金（式）</button>
+          <button class="btn btn-outline btn-sm" onclick="addCQPreset('施工腳手架','式')">腳手架（式）</button>
+          <button class="btn btn-outline btn-sm" onclick="addCQPreset('施工管理費','式')">施工管理費</button>
+          <button class="btn btn-outline btn-sm" onclick="addCQPreset('其他雜項工程','式')">其他雜項</button>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <div class="card-title">報價調整</div>
+        <div class="form-row">
+          <div><label>稅金 (%)</label><input type="number" id="cq-tax" value="5" min="0" max="100" onchange="calcQuote()"></div>
+          <div><label>折讓/優惠 (元)</label><input type="number" id="cq-disc" value="0" min="0" onchange="calcQuote()"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">報價合計</div>
+        <div class="summary-box">
+          <div class="summary-row"><span>項目小計</span><span class="val" id="qs-sub">$0</span></div>
+          <div class="summary-row"><span>稅金</span><span class="val" id="qs-tax">$0</span></div>
+          <div class="summary-row"><span style="color:#e74c3c">折讓優惠</span><span class="val" id="qs-disc" style="color:#e74c3c">-$0</span></div>
+          <div class="summary-row summary-total"><span>客戶報價總額</span><span class="val" id="qs-total">$0</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">利潤預覽（對比本案成本）</div>
+        <div id="profit-preview"><p style="font-size:12px;color:var(--text-dim)">請先選擇案件並確認成本已儲存，即可自動顯示利潤。</p></div>
+      </div>
+      <div class="card"><div class="card-title">報價備註</div><textarea id="cq-notes" placeholder="付款條件、施工期限、報價有效期等..."></textarea></div>
+    </div>
+  </div>
+</div>
+
+<!-- VENDORS -->
+<div id="page-vendors" class="page">
+  <div class="section-header">
+    <div class="section-title">廠商報價紀錄</div>
+    <button class="btn btn-primary" onclick="openVendModal()">＋ 新增廠商報價</button>
+  </div>
+  <p class="hint">記錄代工廠商向我方提出的施工報價，方便歷史查詢與同工項比價。</p>
+  <div class="card" style="padding:0;overflow:hidden">
+    <table><thead><tr><th>工項</th><th>廠商名稱</th><th>報價金額</th><th>計價單位</th><th>報價日期</th><th>有效期限</th><th>關聯案件</th><th>操作</th></tr></thead>
+    <tbody id="vend-tbody"></tbody></table>
+  </div>
+  <div id="vend-cmp-wrap" style="display:none;margin-top:24px">
+    <div class="section-header">
+      <div class="section-title" style="font-size:18px">同工項廠商比價</div>
+      <select id="vend-item-sel" style="width:220px" onchange="renderVendCmp()"><option value="">選擇工項...</option></select>
+    </div>
+    <div id="vend-cmp-out"></div>
+  </div>
+</div>
+
+<!-- PROFIT -->
+<div id="page-profit" class="page">
+  <div class="section-header"><div class="section-title">利潤分析</div></div>
+  <div id="profit-content"></div>
+</div>
+
+</div>
+
+<!-- PROJECT MODAL -->
+<div class="modal-overlay" id="proj-modal">
+  <div class="modal">
+    <div class="modal-title">案件資料</div>
+    <input type="hidden" id="ep-id">
+    <div class="form-row"><div><label>案件名稱</label><input type="text" id="ep-name" placeholder="例：台南XX大樓鋼骨工程"></div><div><label>業主/發包方</label><input type="text" id="ep-client"></div></div>
+    <div class="form-row"><div><label>工程地點</label><input type="text" id="ep-loc"></div><div><label>負責人</label><input type="text" id="ep-mgr"></div></div>
+    <div class="form-row"><div><label>預計開工日</label><input type="date" id="ep-start"></div><div><label>預計完工日</label><input type="date" id="ep-end"></div></div>
+    <div class="form-row"><div><label>案件狀態</label><select id="ep-status"><option>報價中</option><option>得標</option><option>施工中</option><option>完工</option><option>未得標</option></select></div><div><label>預估鋼材(噸)</label><input type="number" id="ep-tons"></div></div>
+    <div class="form-row full"><div><label>備註</label><textarea id="ep-notes"></textarea></div></div>
+    <div class="modal-footer"><button class="btn btn-outline" onclick="closeModal('proj-modal')">取消</button><button class="btn btn-primary" onclick="saveProj()">儲存</button></div>
+  </div>
+</div>
+
+<!-- VENDOR MODAL -->
+<div class="modal-overlay" id="vend-modal">
+  <div class="modal">
+    <div class="modal-title">廠商報價紀錄</div>
+    <input type="hidden" id="ev-id">
+    <div class="form-row"><div><label>工項名稱</label><input type="text" id="ev-item" placeholder="例：焊接工程"></div><div><label>廠商名稱</label><input type="text" id="ev-name"></div></div>
+    <div class="form-row"><div><label>聯絡電話</label><input type="text" id="ev-phone"></div><div><label>報價金額(元)</label><input type="number" id="ev-price" value="0"></div></div>
+    <div class="form-row"><div><label>計價單位</label><select id="ev-unit"><option>式（整體）</option><option>噸</option><option>才</option><option>坪</option><option>m²</option><option>m</option><option>個</option><option>天</option></select></div><div><label>關聯案件</label><select id="ev-proj"><option value="">一般報價</option></select></div></div>
+    <div class="form-row"><div><label>報價日期</label><input type="date" id="ev-date"></div><div><label>有效期限</label><input type="date" id="ev-exp"></div></div>
+    <div class="form-row full"><div><label>備註</label><textarea id="ev-notes" placeholder="付款條件、施工說明等..."></textarea></div></div>
+    <div class="modal-footer"><button class="btn btn-outline" onclick="closeModal('vend-modal')">取消</button><button class="btn btn-primary" onclick="saveVend()">儲存</button></div>
+  </div>
+</div>
+
+<script>
+// STATE
+let S={projects:[],vendors:[],matRows:[],subRows:[],cqRows:[],nextId:1};
+function load(){try{const d=localStorage.getItem('steelV2');if(d)S={...S,...JSON.parse(d)};}catch(e){}}
+function save(){try{localStorage.setItem('steelV2',JSON.stringify(S));}catch(e){}}
+function fmt(n){return '$'+Math.round(n||0).toLocaleString('zh-TW');}
+function pct(n){return (n||0).toFixed(1)+'%';}
+function sc(s){return s==='施工中'?'badge-blue':s==='完工'?'badge-green':s==='得標'?'badge-yellow':s==='未得標'?'badge-red':'badge-yellow';}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+
+// NAV
+function showPage(p,btn){
+  document.querySelectorAll('.page').forEach(e=>e.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(e=>e.classList.remove('active'));
+  document.getElementById('page-'+p).classList.add('active');
+  if(btn)btn.classList.add('active');
+  if(p==='dashboard')renderDash();
+  if(p==='projects')renderProjs();
+  if(p==='cost'){refreshSels();renderMatRows();renderSubRows();calcCost();}
+  if(p==='clientquote'){refreshSels();renderCQRows();calcQuote();}
+  if(p==='vendors')renderVends();
+  if(p==='profit')renderProfit();
+}
+
+// DASHBOARD
+function renderDash(){
+  document.getElementById('dash-date').textContent=new Date().toLocaleDateString('zh-TW',{year:'numeric',month:'long',day:'numeric'});
+  const act=S.projects.filter(p=>p.status!=='完工'&&p.status!=='未得標').length;
+  const tq=S.projects.reduce((a,p)=>a+(p.clientQuoteTotal||0),0);
+  const tc=S.projects.reduce((a,p)=>a+(p.totalCost||0),0);
+  const mg=S.projects.filter(p=>p.grossMargin!=null);
+  const avg=mg.length?mg.reduce((a,p)=>a+p.grossMargin,0)/mg.length:0;
+  document.getElementById('d-active').textContent=act;
+  document.getElementById('d-quote').textContent=fmt(tq);
+  document.getElementById('d-cost').textContent=fmt(tc);
+  document.getElementById('d-margin').textContent=pct(avg);
+  const rp=document.getElementById('d-recent');
+  if(!S.projects.length){rp.innerHTML='<div class="empty-state"><div class="icon">📋</div><p>尚無案件</p></div>';}
+  else{const list=[...S.projects].reverse().slice(0,5);rp.innerHTML='<table><thead><tr><th>案件</th><th>業主</th><th>客戶報價</th><th>狀態</th></tr></thead><tbody>'+list.map(p=>`<tr><td>${p.name}</td><td>${p.client||'-'}</td><td class="color-accent">${fmt(p.clientQuoteTotal)}</td><td><span class="badge ${sc(p.status)}">${p.status}</span></td></tr>`).join('')+'</tbody></table>';}
+  const rk=document.getElementById('d-rank');
+  const ranked=[...S.projects].filter(p=>p.grossMargin!=null).sort((a,b)=>b.grossMargin-a.grossMargin);
+  if(!ranked.length){rk.innerHTML='<div class="empty-state"><div class="icon">📊</div><p>尚無分析資料</p></div>';}
+  else{rk.innerHTML=ranked.slice(0,5).map(p=>`<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px"><span>${p.name}</span><span style="color:${p.grossMargin>10?'#2ecc71':'#e74c3c'}">${pct(p.grossMargin)}</span></div><div class="profit-bar"><div class="profit-fill" style="width:${Math.min(p.grossMargin*3,100)}%"></div></div></div>`).join('');}
+}
+
+// PROJECTS
+function openProjModal(id){
+  ['ep-name','ep-client','ep-loc','ep-mgr','ep-start','ep-end','ep-tons','ep-notes'].forEach(i=>document.getElementById(i).value='');
+  document.getElementById('ep-status').value='報價中';
+  document.getElementById('ep-id').value=id||'';
+  if(id){const p=S.projects.find(x=>x.id==id);document.getElementById('ep-name').value=p.name||'';document.getElementById('ep-client').value=p.client||'';document.getElementById('ep-loc').value=p.location||'';document.getElementById('ep-mgr').value=p.manager||'';document.getElementById('ep-start').value=p.start||'';document.getElementById('ep-end').value=p.end||'';document.getElementById('ep-status').value=p.status||'報價中';document.getElementById('ep-tons').value=p.tons||'';document.getElementById('ep-notes').value=p.notes||'';}
+  document.getElementById('proj-modal').classList.add('open');
+}
+function saveProj(){
+  const name=document.getElementById('ep-name').value.trim();if(!name){alert('請輸入案件名稱');return;}
+  const id=document.getElementById('ep-id').value;
+  const d={name,client:document.getElementById('ep-client').value,location:document.getElementById('ep-loc').value,manager:document.getElementById('ep-mgr').value,start:document.getElementById('ep-start').value,end:document.getElementById('ep-end').value,status:document.getElementById('ep-status').value,tons:document.getElementById('ep-tons').value,notes:document.getElementById('ep-notes').value};
+  if(id){const i=S.projects.findIndex(p=>p.id==id);S.projects[i]={...S.projects[i],...d};}
+  else{d.id=S.nextId++;d.clientQuoteTotal=0;d.totalCost=0;d.grossMargin=null;S.projects.push(d);}
+  save();closeModal('proj-modal');renderProjs();
+}
+function delProj(id){if(!confirm('確定刪除此案件？'))return;S.projects=S.projects.filter(p=>p.id!=id);save();renderProjs();}
+function renderProjs(){
+  const tb=document.getElementById('proj-tbody');
+  if(!S.projects.length){tb.innerHTML='<tr><td colspan="9"><div class="empty-state"><div class="icon">🏗️</div><p>尚無案件，請點擊新增案件</p></div></td></tr>';return;}
+  tb.innerHTML=S.projects.map(p=>{const profit=(p.clientQuoteTotal||0)-(p.totalCost||0);return`<tr><td><strong>${p.name}</strong></td><td>${p.client||'-'}</td><td>${p.location||'-'}</td><td class="color-accent">${fmt(p.clientQuoteTotal)}</td><td>${fmt(p.totalCost)}</td><td class="${profit>=0?'color-green':'color-red'}">${fmt(profit)}</td><td><span style="color:${(p.grossMargin||0)>10?'#2ecc71':(p.grossMargin||0)>0?'var(--accent)':'#e74c3c'}">${p.grossMargin!=null?pct(p.grossMargin):'-'}</span></td><td><span class="badge ${sc(p.status)}">${p.status}</span></td><td><button class="btn btn-outline btn-sm" onclick="openProjModal(${p.id})">編輯</button> <button class="btn btn-danger btn-sm" onclick="delProj(${p.id})">刪除</button></td></tr>`;}).join('');
+}
+
+// SEL REFRESH
+function refreshSels(){
+  const opts='<option value="">選擇案件載入...</option>'+S.projects.map(p=>`<option value="${p.id}">${p.name}</option>`).join('');
+  document.getElementById('cost-sel').innerHTML=opts;
+  document.getElementById('cq-sel').innerHTML=opts;
+}
+
+// COST ROWS
+function makeRowEl(r,type){
+  const wrap=document.createElement('div');
+  wrap.className='item-row row-5';wrap.dataset.id=r.id;
+  const ufn=type==='mat'?'uMat':'uSub';
+  const dfn=type==='mat'?'dMat':'dSub';
+  wrap.innerHTML=`<input type="text" value="${r.name}" placeholder="名稱" onchange="${ufn}('${r.id}','name',this.value)">
+    <input type="number" value="${r.qty}" min="0" class="hide" onchange="${ufn}('${r.id}','qty',this.value)">
+    <input type="text" value="${r.unit}" placeholder="單位" class="hide" onchange="${ufn}('${r.id}','unit',this.value)">
+    <input type="number" value="${r.price}" min="0" placeholder="單價" onchange="${ufn}('${r.id}','price',this.value)">
+    <input type="text" readonly value="${fmt(r.qty*r.price)}" style="color:var(--accent)" id="st_${r.id}">
+    <button class="del-btn" onclick="${dfn}('${r.id}')">×</button>`;
+  return wrap;
+}
+function addMatRow(d){const r={id:'m'+Date.now()+Math.random(),name:d?.name||'',qty:d?.qty||1,unit:d?.unit||'噸',price:d?.price||0};S.matRows.push(r);document.getElementById('mat-rows').appendChild(makeRowEl(r,'mat'));calcCost();}
+function addSubRow(d){const r={id:'s'+Date.now()+Math.random(),name:d?.name||'',qty:d?.qty||1,unit:d?.unit||'式',price:d?.price||0};S.subRows.push(r);document.getElementById('sub-rows').appendChild(makeRowEl(r,'sub'));calcCost();}
+function uMat(id,f,v){upRow(S.matRows,id,f,v);calcCost();}
+function uSub(id,f,v){upRow(S.subRows,id,f,v);calcCost();}
+function upRow(arr,id,f,v){const r=arr.find(x=>x.id==id);if(!r)return;r[f]=(f==='name'||f==='unit')?v:parseFloat(v)||0;const el=document.getElementById('st_'+id);if(el)el.value=fmt(r.qty*r.price);}
+function dMat(id){S.matRows=S.matRows.filter(r=>r.id!=id);document.querySelector(`#mat-rows [data-id="${id}"]`)?.remove();calcCost();}
+function dSub(id){S.subRows=S.subRows.filter(r=>r.id!=id);document.querySelector(`#sub-rows [data-id="${id}"]`)?.remove();calcCost();}
+function renderMatRows(){document.getElementById('mat-rows').innerHTML='';S.matRows.forEach(r=>document.getElementById('mat-rows').appendChild(makeRowEl(r,'mat')));}
+function renderSubRows(){document.getElementById('sub-rows').innerHTML='';S.subRows.forEach(r=>document.getElementById('sub-rows').appendChild(makeRowEl(r,'sub')));}
+
+function calcCost(){
+  const mat=S.matRows.reduce((a,r)=>a+r.qty*r.price,0);
+  const sub=S.subRows.reduce((a,r)=>a+r.qty*r.price,0);
+  const freight=parseFloat(document.getElementById('c-freight')?.value)||0;
+  const misc=parseFloat(document.getElementById('c-misc')?.value)||0;
+  const mgmtP=parseFloat(document.getElementById('c-mgmt')?.value)||0;
+  const taxP=parseFloat(document.getElementById('c-tax')?.value)||0;
+  const base=mat+sub+freight+misc;
+  const mgmt=base*mgmtP/100;
+  const tax=(base+mgmt)*taxP/100;
+  const total=base+mgmt+tax;
+  document.getElementById('mat-total').textContent=fmt(mat);
+  document.getElementById('sub-total').textContent=fmt(sub);
+  document.getElementById('cs-mat').textContent=fmt(mat);
+  document.getElementById('cs-sub').textContent=fmt(sub);
+  document.getElementById('cs-freight').textContent=fmt(freight);
+  document.getElementById('cs-misc').textContent=fmt(misc);
+  document.getElementById('cs-mgmt').textContent=fmt(mgmt);
+  document.getElementById('cs-tax').textContent=fmt(tax);
+  document.getElementById('cs-total').textContent=fmt(total);
+  window._ct={mat,sub,freight,misc,mgmt,tax,total,mgmtP,taxP};
+}
+function loadCost(){
+  const id=document.getElementById('cost-sel').value;if(!id)return;
+  const p=S.projects.find(x=>x.id==id);if(!p)return;
+  S.matRows=p.matRows?JSON.parse(JSON.stringify(p.matRows)):[];
+  S.subRows=p.subRows?JSON.parse(JSON.stringify(p.subRows)):[];
+  renderMatRows();renderSubRows();
+  if(p.cd){document.getElementById('c-freight').value=p.cd.freight||0;document.getElementById('c-misc').value=p.cd.misc||0;document.getElementById('c-mgmt').value=p.cd.mgmtP||5;document.getElementById('c-tax').value=p.cd.taxP||5;}
+  document.getElementById('cost-notes').value=p.costNotes||'';
+  calcCost();
+}
+function saveCost(){
+  const id=document.getElementById('cost-sel').value;if(!id){alert('請先選擇案件');return;}
+  const idx=S.projects.findIndex(p=>p.id==id);if(idx<0)return;
+  calcCost();const d=window._ct||{};
+  S.projects[idx]={...S.projects[idx],matRows:JSON.parse(JSON.stringify(S.matRows)),subRows:JSON.parse(JSON.stringify(S.subRows)),cd:{freight:d.freight,misc:d.misc,mgmtP:d.mgmtP,taxP:d.taxP},totalCost:d.total||0,costNotes:document.getElementById('cost-notes').value};
+  recalcMargin(idx);save();alert('✅ 成本已儲存至「'+S.projects[idx].name+'」');
+}
+
+// CLIENT QUOTE ROWS
+function makeCQEl(r){
+  const wrap=document.createElement('div');wrap.className='item-row row-6';wrap.dataset.id=r.id;
+  wrap.innerHTML=`<input type="text" value="${r.name}" placeholder="項目名稱" onchange="uCQ('${r.id}','name',this.value)">
+    <input type="text" value="${r.spec||''}" placeholder="規格/說明" onchange="uCQ('${r.id}','spec',this.value)">
+    <input type="number" value="${r.qty}" min="0" onchange="uCQ('${r.id}','qty',this.value)">
+    <input type="text" value="${r.unit}" placeholder="單位" onchange="uCQ('${r.id}','unit',this.value)">
+    <input type="number" value="${r.price}" min="0" placeholder="單價" onchange="uCQ('${r.id}','price',this.value)">
+    <input type="text" readonly value="${fmt(r.qty*r.price)}" style="color:var(--accent)" id="cqst_${r.id}">
+    <button class="del-btn" onclick="dCQ('${r.id}')">×</button>`;
+  return wrap;
+}
+function addCQRow(d){const r={id:'cq'+Date.now()+Math.random(),name:d?.name||'',spec:d?.spec||'',qty:d?.qty||1,unit:d?.unit||'式',price:d?.price||0};S.cqRows.push(r);document.getElementById('cq-rows').appendChild(makeCQEl(r));calcQuote();}
+function addCQPreset(name,unit){addCQRow({name,unit});}
+function uCQ(id,f,v){const r=S.cqRows.find(x=>x.id==id);if(!r)return;r[f]=(f==='name'||f==='spec'||f==='unit')?v:parseFloat(v)||0;const el=document.getElementById('cqst_'+id);if(el)el.value=fmt(r.qty*r.price);calcQuote();}
+function dCQ(id){S.cqRows=S.cqRows.filter(r=>r.id!=id);document.querySelector(`#cq-rows [data-id="${id}"]`)?.remove();calcQuote();}
+function renderCQRows(){document.getElementById('cq-rows').innerHTML='';S.cqRows.forEach(r=>document.getElementById('cq-rows').appendChild(makeCQEl(r)));}
+
+function calcQuote(){
+  const sub=S.cqRows.reduce((a,r)=>a+r.qty*r.price,0);
+  const taxP=parseFloat(document.getElementById('cq-tax')?.value)||0;
+  const disc=parseFloat(document.getElementById('cq-disc')?.value)||0;
+  const tax=sub*taxP/100;
+  const total=sub+tax-disc;
+  document.getElementById('qs-sub').textContent=fmt(sub);
+  document.getElementById('qs-tax').textContent=fmt(tax);
+  document.getElementById('qs-disc').textContent='-'+fmt(disc);
+  document.getElementById('qs-total').textContent=fmt(total);
+  window._qt={sub,tax,disc,total,taxP};
+  updateProfitPreview(total);
+}
+function updateProfitPreview(qt){
+  const id=document.getElementById('cq-sel')?.value;
+  const pp=document.getElementById('profit-preview');if(!pp)return;
+  if(!id){pp.innerHTML='<p style="font-size:12px;color:var(--text-dim)">請先選擇案件以顯示利潤預覽。</p>';return;}
+  const p=S.projects.find(x=>x.id==id);
+  if(!p||!p.totalCost){pp.innerHTML='<p style="font-size:12px;color:var(--text-dim)">此案件尚未儲存成本，請先至「成本計算」儲存。</p>';return;}
+  const profit=qt-p.totalCost;
+  const margin=qt>0?profit/qt*100:0;
+  const cls=margin>10?'good':margin>0?'warn':'bad';
+  pp.innerHTML=`<div class="profit-result ${cls}"><div class="rlabel">預估毛利率</div><div class="big">${pct(margin)}</div><div style="font-size:13px;margin-top:8px;color:var(--text-dim)">報價 ${fmt(qt)} &minus; 成本 ${fmt(p.totalCost)} = <span style="color:${profit>=0?'#2ecc71':'#e74c3c'};font-weight:500">${fmt(profit)}</span></div></div>`;
+}
+function loadQuote(){
+  const id=document.getElementById('cq-sel').value;if(!id)return;
+  const p=S.projects.find(x=>x.id==id);if(!p)return;
+  S.cqRows=p.cqRows?JSON.parse(JSON.stringify(p.cqRows)):[];
+  renderCQRows();
+  if(p.qd){document.getElementById('cq-tax').value=p.qd.taxP||5;document.getElementById('cq-disc').value=p.qd.disc||0;}
+  document.getElementById('cq-notes').value=p.quoteNotes||'';
+  calcQuote();
+}
+function saveQuote(){
+  const id=document.getElementById('cq-sel').value;if(!id){alert('請先選擇案件');return;}
+  const idx=S.projects.findIndex(p=>p.id==id);if(idx<0)return;
+  calcQuote();const d=window._qt||{};
+  S.projects[idx]={...S.projects[idx],cqRows:JSON.parse(JSON.stringify(S.cqRows)),qd:{taxP:d.taxP,disc:d.disc},clientQuoteTotal:d.total||0,quoteNotes:document.getElementById('cq-notes').value};
+  recalcMargin(idx);save();alert('✅ 報價已儲存至「'+S.projects[idx].name+'」');
+}
+function recalcMargin(idx){
+  const p=S.projects[idx];
+  if(p.clientQuoteTotal&&p.totalCost){p.grossMargin=p.clientQuoteTotal>0?(p.clientQuoteTotal-p.totalCost)/p.clientQuoteTotal*100:0;}
+}
+
+// VENDORS
+function openVendModal(id){
+  ['ev-item','ev-name','ev-phone','ev-notes'].forEach(i=>document.getElementById(i).value='');
+  document.getElementById('ev-price').value=0;
+  document.getElementById('ev-date').value=new Date().toISOString().split('T')[0];
+  document.getElementById('ev-exp').value='';
+  document.getElementById('ev-id').value=id||'';
+  const sel=document.getElementById('ev-proj');sel.innerHTML='<option value="">一般報價</option>'+S.projects.map(p=>`<option value="${p.id}">${p.name}</option>`).join('');
+  if(id){const v=S.vendors.find(x=>x.id==id);document.getElementById('ev-item').value=v.item||'';document.getElementById('ev-name').value=v.name||'';document.getElementById('ev-phone').value=v.phone||'';document.getElementById('ev-price').value=v.price||0;document.getElementById('ev-date').value=v.date||'';document.getElementById('ev-exp').value=v.exp||'';document.getElementById('ev-unit').value=v.unit||'式（整體）';document.getElementById('ev-proj').value=v.projId||'';document.getElementById('ev-notes').value=v.notes||'';}
+  document.getElementById('vend-modal').classList.add('open');
+}
+function saveVend(){
+  const item=document.getElementById('ev-item').value.trim();if(!item){alert('請輸入工項名稱');return;}
+  const id=document.getElementById('ev-id').value;
+  const d={item,name:document.getElementById('ev-name').value,phone:document.getElementById('ev-phone').value,price:parseFloat(document.getElementById('ev-price').value)||0,date:document.getElementById('ev-date').value,exp:document.getElementById('ev-exp').value,unit:document.getElementById('ev-unit').value,projId:document.getElementById('ev-proj').value,notes:document.getElementById('ev-notes').value};
+  if(id){const i=S.vendors.findIndex(v=>v.id==id);S.vendors[i]={...S.vendors[i],...d};}
+  else{d.id=S.nextId++;S.vendors.push(d);}
+  save();closeModal('vend-modal');renderVends();
+}
+function delVend(id){if(!confirm('確定刪除？'))return;S.vendors=S.vendors.filter(v=>v.id!=id);save();renderVends();}
+function renderVends(){
+  const tb=document.getElementById('vend-tbody');
+  if(!S.vendors.length){tb.innerHTML='<tr><td colspan="8"><div class="empty-state"><div class="icon">🏭</div><p>尚無廠商報價</p></div></td></tr>';document.getElementById('vend-cmp-wrap').style.display='none';return;}
+  const today=new Date();
+  tb.innerHTML=S.vendors.map(v=>{const proj=S.projects.find(p=>p.id==v.projId);const exp=v.exp?new Date(v.exp):null;const expired=exp&&exp<today;return`<tr><td><strong>${v.item}</strong></td><td>${v.name||'-'}</td><td class="color-accent">${fmt(v.price)}</td><td>${v.unit||'-'}</td><td>${v.date||'-'}</td><td>${v.exp?`<span class="${expired?'color-red':''}">${v.exp}${expired?' ⚠️':''}</span>`:'-'}</td><td>${proj?proj.name:'<span style="color:var(--text-dim)">一般</span>'}</td><td><button class="btn btn-outline btn-sm" onclick="openVendModal(${v.id})">編輯</button> <button class="btn btn-danger btn-sm" onclick="delVend(${v.id})">刪除</button></td></tr>`;}).join('');
+  const items=[...new Set(S.vendors.map(v=>v.item))];
+  const sel=document.getElementById('vend-item-sel');sel.innerHTML='<option value="">選擇工項...</option>'+items.map(i=>`<option value="${i}">${i}</option>`).join('');
+  document.getElementById('vend-cmp-wrap').style.display='block';
+}
+function renderVendCmp(){
+  const item=document.getElementById('vend-item-sel').value;
+  const out=document.getElementById('vend-cmp-out');if(!item){out.innerHTML='';return;}
+  const list=S.vendors.filter(v=>v.item===item).sort((a,b)=>a.price-b.price);
+  if(!list.length){out.innerHTML='<p style="color:var(--text-dim);font-size:13px">無此工項報價</p>';return;}
+  const min=list[0].price;
+  out.innerHTML=`<div class="card" style="padding:0;overflow:hidden"><table><thead><tr><th>廠商</th><th>報價金額</th><th>計價單位</th><th>報價日期</th><th>與最低價差異</th><th>備註</th></tr></thead><tbody>${list.map((v,i)=>`<tr><td>${v.name||'-'}</td><td class="${i===0?'color-green':''}" style="${i===0?'font-weight:600':''}">${fmt(v.price)}${i===0?' 🏆':''}</td><td>${v.unit||'-'}</td><td>${v.date||'-'}</td><td>${i===0?'<span class="badge badge-green">最低價</span>':'<span class="color-red">+'+fmt(v.price-min)+' (+'+((v.price-min)/min*100).toFixed(1)+'%)</span>'}</td><td style="font-size:12px;color:var(--text-dim)">${v.notes||'-'}</td></tr>`).join('')}</tbody></table></div>`;
+}
+
+// PROFIT
+function renderProfit(){
+  const el=document.getElementById('profit-content');
+  const projs=S.projects.filter(p=>p.clientQuoteTotal>0&&p.totalCost>0);
+  if(!projs.length){el.innerHTML='<div class="empty-state"><div class="icon">📈</div><p>尚無含完整資料的案件<br><small style="font-size:12px">請先完成「成本計算」與「客戶報價單」並分別儲存至案件</small></p></div>';return;}
+  const sorted=[...projs].sort((a,b)=>(b.grossMargin||0)-(a.grossMargin||0));
+  el.innerHTML=`<div class="compare-card hdr"><span>案件名稱</span><span>客戶報價</span><span>我方總成本</span><span>毛利金額</span><span>毛利率</span><span>狀態</span></div>`+
+    sorted.map((p,i)=>{const profit=(p.clientQuoteTotal||0)-(p.totalCost||0);const m=p.grossMargin||0;const color=m>15?'#2ecc71':m>8?'var(--accent)':'#e74c3c';return`<div class="compare-card" style="border-left:3px solid ${i===0?'#2ecc71':i===1?'var(--accent)':'var(--border)'}"><div><div style="font-weight:500">${p.name}</div><div style="font-size:11px;color:var(--text-dim);margin-top:2px">${p.client||''}</div></div><div class="color-accent" style="font-family:'Bebas Neue';font-size:17px">${fmt(p.clientQuoteTotal)}</div><div>${fmt(p.totalCost)}</div><div class="${profit>=0?'color-green':'color-red'}">${fmt(profit)}</div><div><span style="font-family:'Bebas Neue';font-size:22px;color:${color}">${pct(m)}</span><div class="profit-bar" style="margin-top:4px"><div class="profit-fill" style="width:${Math.min(m*4,100)}%"></div></div></div><div><span class="badge ${sc(p.status)}">${p.status}</span></div></div>`;}).join('');
+}
+
+// INIT
+load();
+if(!S.matRows.length)S.matRows=[{id:'m0',name:'',qty:1,unit:'噸',price:0}];
+if(!S.subRows.length)S.subRows=[{id:'s0',name:'',qty:1,unit:'式',price:0}];
+if(!S.cqRows.length)S.cqRows=[{id:'cq0',name:'',spec:'',qty:1,unit:'式',price:0}];
+renderDash();
+document.querySelectorAll('.modal-overlay').forEach(el=>el.addEventListener('click',e=>{if(e.target===el)el.classList.remove('open');}));
+</script>
+</body>
+</html>
